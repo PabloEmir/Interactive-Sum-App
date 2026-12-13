@@ -1,4 +1,98 @@
+import importlib
+import importlib.util
+import shutil
+import subprocess
 import sys
+
+
+def preparar_dependencia():
+    try:
+        importlib.util.find_spec("PySide6")
+        importlib.import_module("PySide6.QtWidgets")
+        importlib.import_module("PySide6.QtCore")
+        return True
+    except (ImportError, ModuleNotFoundError, OSError, ValueError):
+        pass
+
+    print("No se encontró la dependencia necesaria: PySide6.")
+    pipx_disponible = shutil.which("pipx") is not None
+    pip_disponible = importlib.util.find_spec("pip") is not None
+
+    if pip_disponible:
+        pregunta = "¿Quieres instalar PySide6 con pip? [s/N]: "
+    elif pipx_disponible and importlib.util.find_spec("ensurepip") is not None:
+        print(
+            "Se detectó pipx, pero pipx instala aplicaciones aisladas y no "
+            "puede proporcionar PySide6 a este script."
+        )
+        pregunta = (
+            "¿Quieres habilitar pip con ensurepip e instalar PySide6? [s/N]: "
+        )
+    elif importlib.util.find_spec("ensurepip") is not None:
+        print("No se encontró pip; se puede habilitar con ensurepip.")
+        pregunta = (
+            "¿Quieres habilitar pip e instalar PySide6? [s/N]: "
+        )
+    else:
+        print(
+            "Instala PySide6 manualmente con "
+            f'"{sys.executable}" -m pip install PySide6 y vuelve a ejecutar la app.'
+        )
+        if pipx_disponible:
+            print("pipx no es adecuado para instalar esta dependencia de la app.")
+        return False
+
+    try:
+        respuesta = input(pregunta).strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print("\nInstalación cancelada. Puedes instalarla manualmente con:")
+        print(f'"{sys.executable}" -m pip install PySide6')
+        return False
+
+    if respuesta not in ("s", "si", "sí", "y", "yes"):
+        print("Instalación omitida. Puedes instalarla manualmente con:")
+        print(f'"{sys.executable}" -m pip install PySide6')
+        return False
+
+    if not pip_disponible:
+        try:
+            resultado = subprocess.run(
+                [sys.executable, "-m", "ensurepip", "--upgrade"], check=False
+            )
+        except OSError as error:
+            print(f"No se pudo ejecutar ensurepip: {error}")
+            return False
+        if resultado.returncode != 0:
+            print("No se pudo habilitar pip. Instala PySide6 manualmente.")
+            return False
+
+    try:
+        resultado = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "PySide6"], check=False
+        )
+    except OSError as error:
+        print(f"No se pudo ejecutar pip: {error}")
+        return False
+    if resultado.returncode != 0:
+        print(
+            "No se pudo instalar PySide6. Revisa el error anterior o instálalo "
+            f'manualmente con "{sys.executable}" -m pip install PySide6.'
+        )
+        return False
+
+    importlib.invalidate_caches()
+    try:
+        importlib.import_module("PySide6.QtWidgets")
+        importlib.import_module("PySide6.QtCore")
+        return True
+    except (ImportError, ModuleNotFoundError, OSError, ValueError) as error:
+        print(f"PySide6 se instaló, pero no se pudo cargar: {error}")
+        return False
+
+
+if not preparar_dependencia():
+    sys.exit(1)
+
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                                QHBoxLayout, QLabel, QPushButton)
 from PySide6.QtCore import QTimer, Qt
@@ -105,7 +199,7 @@ class VentanaPrincipal(QMainWindow):
 
     def iniciar_auto_suma(self):
         if not self.timer.isActive():
-            self.timer.start(1) # Llama a auto_sumar cada 1 ms
+            self.timer.start(1000) # Llama a auto_sumar cada segundo
             self.boton_auto_suma.setEnabled(False)
             self.boton_parar.setEnabled(True)
             self.boton_boom.setEnabled(False)
