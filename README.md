@@ -23,3 +23,9 @@ This is a simple PySide6 application that allows you to interactively sum a numb
    ```
 
 The application window should appear.
+
+## Recent Updates
+
+- The app checks for PySide6 before starting and asks before installing it with pip.
+- If pipx is detected, the app explains that pipx is not suitable for this library and, when `ensurepip` is available, offers to enable pip instead.
+- Automatic counting now updates once per second to avoid unnecessary CPU usage.
